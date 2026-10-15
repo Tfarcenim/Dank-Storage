@@ -10,6 +10,7 @@
     "MinecraftServerAccess",
     "PlayerInventoryMixin",
     "RecipeManagerMixin",
+    "ServerPlayerGameModeMixin",
     "ServerPlayerMixin"
   ],
   "client": [

@@ -9,7 +9,7 @@ import tfar.dankstorage.client.screens.DankScreen;
 import tfar.dankstorage.client.screens.ChangeFrequencyScreen;
 import tfar.dankstorage.init.ModMenuTypes;
 
-public class CommonClient {
+public class DankStorageClient {
 
     public static ClientTooltipComponent tooltipImage(TooltipComponent data) {
         if (data instanceof DankTooltip dankTooltip) {

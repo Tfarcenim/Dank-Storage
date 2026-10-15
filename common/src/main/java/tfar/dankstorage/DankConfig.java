@@ -38,7 +38,7 @@ public class DankConfig {
                     .defineInRange("preview_x", -140, -10000, 10000);
             preview_y = builder
                     .comment("Y position of preview")
-                    .defineInRange("preview_y", -25, -10000, 10000);
+                    .defineInRange("preview_y", -45, -10000, 10000);
             textSize = builder.comment("Size of item text")
                     .defineInRange("text_size",.5,0,1);
             builder.pop();

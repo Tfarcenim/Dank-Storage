@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import tfar.dankstorage.DankConfig;
 import tfar.dankstorage.item.DankItem;
 import tfar.dankstorage.network.server.C2SScrollSlotPacket;
-import tfar.dankstorage.platform.Services;
+import tfar.dankstorage.utils.TopStack;
 import tfar.dankstorage.utils.UseType;
 
 public class ClientEvents {
@@ -45,12 +45,17 @@ public class ClientEvents {
         int xStart = guiGraphics.guiWidth() / 2 + previewX();
         int yStart = guiGraphics.guiHeight() + previewY();
 
-        ItemStack toPlace = DankItem.getSelectedItem(bag);
+        ItemStack toPlace = DankItem.getTotalSelectedItem(bag);
 
         if (!toPlace.isEmpty() && shouldPreview()) {
             Integer color = toPlace.getRarity().color().getColor();
             int c = color != null ? color : 0xFFFFFF;
             renderHotbarItem(guiGraphics, xStart, yStart, toPlace);
+
+            TopStack topStack = DankItem.getTopStack(bag);
+            if (topStack != null) {
+                renderHotbarItem(guiGraphics, xStart, yStart+20, topStack.stack());
+            }
         }
         UseType mode = DankItem.getUseType(bag);
         MutableComponent translate = mode.translate();

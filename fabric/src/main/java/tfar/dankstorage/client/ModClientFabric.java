@@ -32,13 +32,13 @@ public class ModClientFabric implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        CommonClient.setup();
+        DankStorageClient.setup();
 
         KeyMappingHelper.registerKeyMapping(DankKeybinds.CONSTRUCTION);
         KeyMappingHelper.registerKeyMapping(DankKeybinds.LOCK_SLOT);
         KeyMappingHelper.registerKeyMapping(DankKeybinds.PICKUP_MODE);
         ClientTickEvents.START_CLIENT_TICK.register(ModClientFabric::keyPressed);
-        ClientTooltipComponentCallback.EVENT.register(CommonClient::tooltipImage);
+        ClientTooltipComponentCallback.EVENT.register(DankStorageClient::tooltipImage);
         HudElementRegistry.addFirst(DankStorage.id("hud"),ClientEvents::extractSelectedItem);
         UseItemCallback.EVENT.register(this::interact);
     }

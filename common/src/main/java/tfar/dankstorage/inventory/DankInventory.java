@@ -17,11 +17,13 @@ import org.jetbrains.annotations.Nullable;
 import tfar.dankstorage.DankStorage;
 import tfar.dankstorage.ModTags;
 import tfar.dankstorage.blockentity.DockBlockEntity;
+import tfar.dankstorage.item.DankItem;
 import tfar.dankstorage.platform.Services;
 import tfar.dankstorage.transferapi.IItemResource;
 import tfar.dankstorage.utils.CommonUtils;
 import tfar.dankstorage.utils.DankStats;
 import tfar.dankstorage.utils.SerializationHelper;
+import tfar.dankstorage.utils.TopStack;
 import tfar.dankstorage.world.DankSavedData;
 
 import java.util.*;
@@ -646,5 +648,25 @@ public class DankInventory implements ContainerData {
 
     public boolean isEmpty() {
         return capacity == 0;
+    }
+
+    public TopStack findTopStack(ItemStack totalSelected) {
+        if (totalSelected.isEmpty()) return null;
+
+        for (int i = 0;i < slotCount();i++) {
+            ItemStack stack = getItemDank(i);
+
+            if (ItemStack.isSameItemSameComponents(stack, totalSelected)) {
+                return new TopStack(i, stack);
+            }
+        }
+        return null;
+    }
+
+    public void setTopStack(ItemStack bag) {
+        TopStack topStack = DankItem.getTopStack(bag);
+        if (topStack != null) {
+            setItemDank(topStack.slot(), topStack.stack());
+        }
     }
 }

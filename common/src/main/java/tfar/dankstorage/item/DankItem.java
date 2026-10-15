@@ -31,7 +31,6 @@ import tfar.dankstorage.client.DankTooltip;
 import tfar.dankstorage.init.ModDataComponentTypes;
 import tfar.dankstorage.inventory.DankInventory;
 import tfar.dankstorage.inventory.LimitedContainerData;
-import tfar.dankstorage.inventory.TierDataSlot;
 import tfar.dankstorage.menu.ChangeFrequencyMenu;
 import tfar.dankstorage.menu.DankMenu;
 import tfar.dankstorage.mixin.ItemUsageContextAccessor;
@@ -133,7 +132,7 @@ public class DankItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack bag, Player player, LivingEntity entity, InteractionHand hand) {
         if (!isConstruction(bag)) return InteractionResult.PASS;
 
-        ItemStack toUse = getSelectedItem(bag);
+        ItemStack toUse = getTotalSelectedItem(bag);
         if (toUse.isEmpty()) return InteractionResult.PASS;
         player.setItemInHand(hand, toUse);
         InteractionResult result = toUse.getItem().interactLivingEntity(toUse, player, entity, hand);
@@ -170,10 +169,10 @@ public class DankItem extends Item {
                 MinecraftServer server = player.level().getServer();
                 if (getFrequency(stack) == CommonUtils.INVALID) {
                     DankSavedDatas dankSavedDatas = DankSavedDatas.getOrCreate(server);
-                    DankSavedDatas.WithId data = dankSavedDatas.assignNextFreeId(server,stats);
+                    DankSavedDatas.WithId data = dankSavedDatas.assignNextFreeId(server, stats);
                     //DankSavedData data = DankSavedDatas.getOrCreate(server).get(getFrequency(stack));
                     data.data().setStats(stats);
-                    setFrequency(stack,data.id());
+                    setFrequency(stack, data.id());
                 }
 
 
@@ -231,61 +230,47 @@ public class DankItem extends Item {
             return InteractionResult.PASS;
         }
 
-        ItemStack selected = getSelectedItem(bag);
+        TopStack toPlace = getTopStack(bag);
+        if (toPlace != null) {
+            //todo: sync locked slots to client?
+            if (/*toPlace.getCount() == 1 && handler.isLocked(selected)*/ false)
+                return InteractionResult.PASS;
 
-        //invalid slot
-        if (selected.isEmpty()) {
-            return InteractionResult.PASS;
+            UseOnContext proxyCtx = new UseOnContext2(ctx.getLevel(), ctx.getPlayer(), ctx.getHand(), toPlace.stack(), ((ItemUsageContextAccessor) ctx).getHitResult());
+            InteractionResult actionResultType = toPlace.stack().useOn(proxyCtx);//proxyCtx.getItem().onItemUse(ctx);
+            if (!level.isClientSide()) {
+                DankInventory dankInventory = getInventoryFrom(bag, level.getServer());
+                dankInventory.setTopStack(bag);
+            }
+            return actionResultType;
         }
-
-        ItemStack toPlace = getSelectedItem(bag);
-        //todo: sync locked slots to client?
-        if (/*toPlace.getCount() == 1 && handler.isLocked(selected)*/ false)
-            return InteractionResult.PASS;
-
-        UseOnContext ctx2 = new UseOnContext2(ctx.getLevel(), ctx.getPlayer(), ctx.getHand(), toPlace.copy(), ((ItemUsageContextAccessor) ctx).getHitResult());
-        InteractionResult actionResultType = toPlace.getItem().useOn(ctx2);//ctx2.getItem().onItemUse(ctx);
-        if (!level.isClientSide()) {
-            DankInventory dankInventory = getInventoryFrom(bag, level.getServer());
-            //dankInventory.setItemDank(selected, ctx2.getItemInHand());
-
-            //a wild assumption, lets see if it backfires
-            int consumed = toPlace.getCount() - ctx2.getItemInHand().getCount();
-
-            dankInventory.extractStackTarget(consumed, false, toPlace);
-        }
-        return actionResultType;
+        return InteractionResult.PASS;
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack bag = player.getItemInHand(hand);
-
+        boolean remote = level.isClientSide();
         if (getUseType(bag) == UseType.bag) {
-            if (!level.isClientSide()) {
+            if (!remote) {
                 player.openMenu(createProvider(bag));
             }
             return InteractionResult.SUCCESS;
         } else {
-            if (!level.isClientSide()) {
-                ItemStack toPlace = getSelectedItem(bag);
-                EquipmentSlot hand1 = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-                //handle empty
-                if (toPlace.isEmpty()) {
-                    return InteractionResult.PASS;
-                }
+            TopStack toPlace = getTopStack(bag);
 
+            if (toPlace != null) {
+                ItemStack toPlaceStack = toPlace.stack();//is a copy needed here?
                 //todo support other items?
-                else {
-                    ItemStack bagCopy = bag.copy();
-                    player.setItemSlot(hand1, toPlace);
-                    InteractionResult actionResult = toPlace.getItem().use(level, player, hand);
-                    DankInventory handler = getInventoryFrom(bagCopy, level.getServer());
-                    //a wild assumption, lets see if it backfires
-
-                    handler.extractStackTarget(1/*toPlace.getCount() - actionResult.getObject().getCount()*/, false, toPlace);
-                    player.setItemSlot(hand1, bagCopy);
+                ItemStack bagCopy = bag.copy();
+                player.setItemInHand(hand, toPlaceStack);
+                InteractionResult actionResult = toPlaceStack.use(level, player, hand);
+                player.setItemInHand(hand, bag);
+                if (!remote) {
+                    DankInventory dankInventory = getInventoryFrom(bagCopy, level.getServer());
+                    dankInventory.setTopStack(bagCopy);
                 }
+                return actionResult;
             }
             return InteractionResult.PASS;
         }
@@ -316,7 +301,7 @@ public class DankItem extends Item {
             if (ClientData.cachedItems != null) {
                 NonNullList<ItemStack> nonNullList = NonNullList.create();
                 nonNullList.addAll(ClientData.cachedItems);
-                return Optional.of(new DankTooltip(nonNullList, getSelectedItem(itemStack)));
+                return Optional.of(new DankTooltip(nonNullList, getTotalSelectedItem(itemStack)));
             }
         }
         return Optional.empty();
@@ -327,30 +312,49 @@ public class DankItem extends Item {
         super.inventoryTick(bag, level, owner, slot);
         //there has to be a better way
         if (owner instanceof ServerPlayer player) {
-            ItemStack sel = getSelectedItem(bag);
+            ItemStack sel = getTotalSelectedItem(bag);
             if (!sel.isEmpty()) {
                 DankInventory dankInventory = getInventoryFrom(bag, level.getServer());
                 if (dankInventory != null) {
                     long amount = dankInventory.countItem(sel);
                     if (amount != sel.getCount()) {
-                        setSelectedItem(bag, sel.copyWithCount((int) amount));
+                        setTotalSelectedItem(bag, sel.copyWithCount((int) amount), player.level().getServer());
                     }
                 }
             }
         }
     }
 
-    /////////helpers
-    public static void setSelectedItem(ItemStack bag, ItemStack item) {
-        if (item.isEmpty()) {
-            bag.remove(ModDataComponentTypes.SELECTED);
-        } else {
-            bag.set(ModDataComponentTypes.SELECTED, new ItemStackComponent(item));
+    /// //////helpers
+
+    public static TopStack getTopStack(ItemStack bag) {
+        return bag.get(ModDataComponentTypes.TOP_STACK);
+    }
+
+    public static void findTopStack(ItemStack bag, MinecraftServer server) {
+        ItemStack totalSelected = getTotalSelectedItem(bag);
+        DankInventory dankInventory = getInventoryFrom(bag, server);
+        if (dankInventory != null) {
+            TopStack topStack = dankInventory.findTopStack(totalSelected);
+            if (topStack != null) {
+                bag.set(ModDataComponentTypes.TOP_STACK, topStack);
+            } else {
+                bag.remove(ModDataComponentTypes.TOP_STACK);
+            }
         }
     }
 
-    public static ItemStack getSelectedItem(ItemStack bag) {
-        return bag.getOrDefault(ModDataComponentTypes.SELECTED, ItemStackComponent.EMPTY).itemStack();
+    public static void setTotalSelectedItem(ItemStack bag, ItemStack item, MinecraftServer server) {
+        if (item.isEmpty()) {
+            bag.remove(ModDataComponentTypes.TOTAL_SELECTED);
+        } else {
+            bag.set(ModDataComponentTypes.TOTAL_SELECTED, new ItemStackComponent(item));
+        }
+        findTopStack(bag, server);
+    }
+
+    public static ItemStack getTotalSelectedItem(ItemStack bag) {
+        return bag.getOrDefault(ModDataComponentTypes.TOTAL_SELECTED, ItemStackComponent.EMPTY).itemStack();
     }
 
 
@@ -373,8 +377,9 @@ public class DankItem extends Item {
     }
 
     public static void changeSelectedItem(ItemStack mainHandItem, boolean right, ServerPlayer player) {
-        DankInventory dankInventory = DankItem.getInventoryFrom(mainHandItem, player.level().getServer());
-        ItemStack current = getSelectedItem(mainHandItem);
+        MinecraftServer server = player.level().getServer();
+        DankInventory dankInventory = DankItem.getInventoryFrom(mainHandItem, server);
+        ItemStack current = getTotalSelectedItem(mainHandItem);
         if (dankInventory != null) {
             List<ItemStack> gathered = dankInventory.getUniqueItems();
             if (!gathered.isEmpty()) {
@@ -405,9 +410,9 @@ public class DankItem extends Item {
                         next = gathered.size() - 1;
                     }
 
-                    setSelectedItem(mainHandItem, gathered.get(next));
+                    setTotalSelectedItem(mainHandItem, gathered.get(next), server);
                 } else {
-                    setSelectedItem(mainHandItem, gathered.getFirst());
+                    setTotalSelectedItem(mainHandItem, gathered.getFirst(), server);
                 }
             }
         }

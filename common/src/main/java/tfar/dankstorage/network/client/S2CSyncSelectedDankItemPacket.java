@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import tfar.dankstorage.network.DankPacketHandler;
 import tfar.dankstorage.utils.SerializationHelper;
 
-import static tfar.dankstorage.client.CommonClient.getLocalPlayer;
+import static tfar.dankstorage.client.DankStorageClient.getLocalPlayer;
 
 public record S2CSyncSelectedDankItemPacket(ItemStack stack) implements S2CModPacket {
     public static final StreamCodec<RegistryFriendlyByteBuf, S2CSyncSelectedDankItemPacket> STREAM_CODEC =

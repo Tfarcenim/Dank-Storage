@@ -23,13 +23,13 @@ public record ItemStackComponent(ItemStack itemStack) {
 
     @Override
     public int hashCode() {
-        return Objects.hash(itemStack.getItem(),itemStack.getCount(),itemStack.getComponents());
+        return ItemStack.hashItemAndComponents(itemStack);
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (!(obj instanceof ItemStackComponent itemStackComponent)) return false;
+        if (!(obj instanceof ItemStackComponent(ItemStack stack))) return false;
         if (this == obj) return true;
-        return ItemStack.matches(itemStack,itemStackComponent.itemStack);
+        return ItemStack.matches(itemStack, stack);
     }
 }

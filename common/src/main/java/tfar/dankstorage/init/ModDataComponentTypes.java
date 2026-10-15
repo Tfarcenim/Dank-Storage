@@ -10,10 +10,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.Unit;
 import tfar.dankstorage.DankStorage;
-import tfar.dankstorage.utils.ItemStackComponent;
-import tfar.dankstorage.utils.SerializationHelper;
-import tfar.dankstorage.utils.PickupMode;
-import tfar.dankstorage.utils.UseType;
+import tfar.dankstorage.utils.*;
 
 public class ModDataComponentTypes {
 
@@ -29,8 +26,11 @@ public class ModDataComponentTypes {
     public static final DataComponentType<UseType> USE_TYPE = DataComponentType.<UseType>builder()
             .persistent(USE_TYPE_CODEC).networkSynchronized(SerializationHelper.enumStreamCodec(UseType.class)).build();
 
-    public static final DataComponentType<ItemStackComponent> SELECTED = DataComponentType.<ItemStackComponent>builder()
+    public static final DataComponentType<ItemStackComponent> TOTAL_SELECTED = DataComponentType.<ItemStackComponent>builder()
             .persistent(ItemStackComponent.CODEC).networkSynchronized(ItemStackComponent.STREAM_CODEC).build();
+
+    public static final DataComponentType<TopStack> TOP_STACK = DataComponentType.<TopStack>builder()
+            .persistent(TopStack.CODEC).networkSynchronized(TopStack.STREAM_CODEC).build();
 
     public static final DataComponentType<Unit> OREDICT = DataComponentType.<Unit>builder()
             .persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)).build();
@@ -39,8 +39,9 @@ public class ModDataComponentTypes {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("frequency"),FREQUENCY);
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("pickup_mode"),PICKUP_MODE);
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("use_type"),USE_TYPE);
-        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("selected"),SELECTED);
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("total_selected"), TOTAL_SELECTED);
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("oredict"),OREDICT);
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DankStorage.id("top_stack"), TOP_STACK);
     }
 
     public static void init() {

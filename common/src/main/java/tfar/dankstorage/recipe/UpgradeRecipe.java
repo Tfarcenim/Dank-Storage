@@ -23,7 +23,7 @@ public class UpgradeRecipe extends ShapedRecipe {
         types.add(ModDataComponentTypes.FREQUENCY);
         types.add(ModDataComponentTypes.PICKUP_MODE);
         types.add(ModDataComponentTypes.USE_TYPE);
-        types.add(ModDataComponentTypes.SELECTED);
+        types.add(ModDataComponentTypes.TOTAL_SELECTED);
         types.add(ModDataComponentTypes.OREDICT);
     }
 

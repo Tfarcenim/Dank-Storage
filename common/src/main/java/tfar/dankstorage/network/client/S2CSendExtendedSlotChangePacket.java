@@ -9,7 +9,7 @@ import tfar.dankstorage.menu.DankMenu;
 import tfar.dankstorage.network.DankPacketHandler;
 import tfar.dankstorage.utils.SerializationHelper;
 
-import static tfar.dankstorage.client.CommonClient.getLocalPlayer;
+import static tfar.dankstorage.client.DankStorageClient.getLocalPlayer;
 
 public class S2CSendExtendedSlotChangePacket implements S2CModPacket {
 

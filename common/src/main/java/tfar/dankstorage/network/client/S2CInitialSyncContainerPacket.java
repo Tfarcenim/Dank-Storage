@@ -1,6 +1,5 @@
 package tfar.dankstorage.network.client;
 
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,7 +11,7 @@ import tfar.dankstorage.utils.SerializationHelper;
 
 import java.util.List;
 
-import static tfar.dankstorage.client.CommonClient.getLocalPlayer;
+import static tfar.dankstorage.client.DankStorageClient.getLocalPlayer;
 
 public class S2CInitialSyncContainerPacket implements S2CModPacket {
 

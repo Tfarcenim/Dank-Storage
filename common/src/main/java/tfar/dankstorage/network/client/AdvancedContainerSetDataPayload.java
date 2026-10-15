@@ -10,7 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import tfar.dankstorage.DankStorage;
-import tfar.dankstorage.client.CommonClient;
+import tfar.dankstorage.client.DankStorageClient;
 //shamelessly stolen from neoforge
 /**
  * A custom payload that updates the full dataslot value instead of just the short value
@@ -37,7 +37,7 @@ public record AdvancedContainerSetDataPayload(byte containerId, short dataId, in
 
     @Override
     public void handleClient() {
-        Player player = CommonClient.getLocalPlayer();
+        Player player = DankStorageClient.getLocalPlayer();
         if (player.containerMenu.containerId == containerId) {
             player.containerMenu.setData(dataId, value);
         }

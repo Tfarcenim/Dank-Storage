@@ -19,11 +19,8 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import tfar.dankstorage.init.ModDataComponentTypes;
 import tfar.dankstorage.inventory.DankInventory;
-import tfar.dankstorage.inventory.LimitedContainerData;
 import tfar.dankstorage.item.DankItem;
 import tfar.dankstorage.menu.DankHolderMenu;
-import tfar.dankstorage.menu.DankMenu;
-import tfar.dankstorage.menu.ChangeFrequencyMenu;
 import tfar.dankstorage.world.DankSavedDatas;
 
 import java.text.DecimalFormat;
@@ -104,14 +101,14 @@ public class CommonUtils {
     }
 
 
-    public static void setPickSlot(Level level, ItemStack bag, ItemStack stack) {
+    public static void setPickSlot(ServerLevel level, ItemStack bag, ItemStack stack) {
         DankInventory dankInventory = DankItem.getInventoryFrom(bag, level.getServer());
         if (dankInventory != null) {
             List<ItemStack> gathered = dankInventory.getUniqueItems();
             if (!gathered.isEmpty()) {
                 for (ItemStack itemStack : gathered) {
                     if (ItemStack.isSameItemSameComponents(stack, itemStack)) {
-                        DankItem.setSelectedItem(bag, itemStack);
+                        DankItem.setTotalSelectedItem(bag, itemStack, level.getServer());
                         break;
                     }
                 }

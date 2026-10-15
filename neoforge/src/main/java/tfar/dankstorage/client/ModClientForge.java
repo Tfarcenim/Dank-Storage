@@ -40,7 +40,7 @@ public class ModClientForge {
         NeoForge.EVENT_BUS.addListener(ModClientForge::onScroll);
         NeoForge.EVENT_BUS.addListener(ModClientForge::keyPressed);
         NeoForge.EVENT_BUS.addListener(ModClientForge::rightClick);
-        event.enqueueWork(CommonClient::setup);
+        event.enqueueWork(DankStorageClient::setup);
     }
 
     public static void rightClick(PlayerInteractEvent.RightClickItem event) {
@@ -66,7 +66,7 @@ public class ModClientForge {
     }
 
     public static void clientTool(RegisterClientTooltipComponentFactoriesEvent e) {
-        e.register(DankTooltip.class, CommonClient::tooltipImage);
+        e.register(DankTooltip.class, DankStorageClient::tooltipImage);
     }
 
     public static void keyPressed(ClientTickEvent.Pre client) {
