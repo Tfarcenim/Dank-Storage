@@ -228,8 +228,8 @@ public class DankInventory implements ContainerData {
         }
     }
 
-    public int insertStackNew(int slot, IItemResource resource,int amount) {
-        boolean simulate = false;
+    public int insertStackNew(int slot, IItemResource resource,int amount, boolean insideTransaction) {
+        boolean simulate = insideTransaction;
         if (resource.isEmpty()) {
             return 0;
         } else if (!this.canPlaceResource(slot, resource)) {
@@ -297,8 +297,8 @@ public class DankInventory implements ContainerData {
         }
     }
 
-    public int extractStackNew(int slot,IItemResource resource, int amount) {
-        boolean simulate = false;
+    public int extractStackNew(int slot,IItemResource resource, int amount,boolean insideTransaction) {
+        boolean simulate = insideTransaction;
         if (amount == 0) {
             return 0;
         } else {

@@ -40,6 +40,12 @@ neoForge {
     }
 }
 
+dependencies {
+    implementation "curse.maven:applied-energistics-2-223794:10145046"
+    implementation "curse.maven:guideme-1173950:9366331"
+    implementation "curse.maven:metal-barrels-324985:8205205"
+}
+
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 //sourceSets.main.resources { srcDir project(':common').file('src/main/resources') }

@@ -1,6 +1,5 @@
 package tfar.dankstorage.world;
 
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
@@ -37,7 +36,7 @@ public class DankInventoryForge extends DankInventory implements ResourceHandler
             warnOutOfBounds(slot);
             return 0;
         }
-        return insertStackNew(slot,convertTo(resource),amount);
+        return insertStackNew(slot,convertTo(resource),amount,true);
     }
 
     public static IItemResource convertTo(ItemResource resource) {
@@ -50,7 +49,7 @@ public class DankInventoryForge extends DankInventory implements ResourceHandler
             warnOutOfBounds(index);
             return 0;
         }
-        return extractStackNew(index,convertTo(resource),amount);
+        return extractStackNew(index,convertTo(resource),amount,true);
     }
 
     @Override

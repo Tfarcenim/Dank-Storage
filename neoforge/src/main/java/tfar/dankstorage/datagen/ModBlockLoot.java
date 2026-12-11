@@ -28,7 +28,8 @@ public class ModBlockLoot extends BlockLootSubProvider {
 
     @Override
     protected void generate() {
-        add(ModBlocks.DOCK, LootTable.lootTable().withPool(LootPool.lootPool().add(this.applyExplosionCondition(ModBlocks.DOCK, LootItem.lootTableItem(ModBlocks.DOCK))))
+        add(ModBlocks.DOCK, LootTable.lootTable().withPool(LootPool.lootPool().add(
+                this.applyExplosionCondition(ModBlocks.DOCK, LootItem.lootTableItem(ModBlocks.DOCK))))
                 .withPool(makeDank(ModItems.DANKS.get("dank_1")))
                 .withPool(makeDank(ModItems.DANKS.get("dank_2")))
                 .withPool(makeDank(ModItems.DANKS.get("dank_3")))

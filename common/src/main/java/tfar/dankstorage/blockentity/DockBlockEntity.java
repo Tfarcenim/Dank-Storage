@@ -2,6 +2,7 @@ package tfar.dankstorage.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 import tfar.dankstorage.block.DockBlock;
 import tfar.dankstorage.init.ModBlockEntityTypes;
+import tfar.dankstorage.init.ModDataComponentTypes;
 import tfar.dankstorage.init.ModItems;
 import tfar.dankstorage.inventory.DankInventory;
 import tfar.dankstorage.item.DankItem;
@@ -154,7 +156,20 @@ public class DockBlockEntity extends BlockEntity implements Nameable, MenuProvid
         return stack;
     }
 
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+    }
 
+    @Override//copies components from block to item
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(DataComponents.CUSTOM_NAME,dank.getCustomName());
+        components.set(ModDataComponentTypes.FREQUENCY,dank.get(ModDataComponentTypes.FREQUENCY));
+        components.set(ModDataComponentTypes.PICKUP_MODE,dank.get(ModDataComponentTypes.PICKUP_MODE));
+        components.set(ModDataComponentTypes.USE_TYPE,dank.get(ModDataComponentTypes.USE_TYPE));
+        components.set(ModDataComponentTypes.OREDICT,dank.get(ModDataComponentTypes.OREDICT));
+    }
 
     public void addDank(ItemStack tank) {
         if (tank.getItem() instanceof DankItem tankItem) {
