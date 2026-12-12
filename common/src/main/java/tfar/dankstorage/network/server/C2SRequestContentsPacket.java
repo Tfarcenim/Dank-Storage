@@ -25,7 +25,7 @@ public record C2SRequestContentsPacket(int frequency) implements C2SModPacket {
 
     public void handleServer(ServerPlayer player) {
         DankInventory dankInventoryForge = DankSavedDatas.get(player.level().getServer()).get(frequency).getOrCreateInventory(player.registryAccess());
-        Services.PLATFORM.sendToClient(new S2CContentsForDisplayPacket(dankInventoryForge.getContents()), player);
+        Services.PLATFORM.sendToClient(new S2CContentsForDisplayPacket(dankInventoryForge.getStacks()), player);
     }
 
     @Override

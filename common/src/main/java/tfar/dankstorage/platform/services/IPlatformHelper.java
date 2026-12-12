@@ -59,9 +59,7 @@ public interface IPlatformHelper {
     ItemStack getCloneStack(Level level, BlockPos pos, BlockState state, HitResult hitResult, Player player, boolean includeData);
 
 
-    default DankInventory createInventory(DankStats stats, DankSavedData data) {
-        return new DankInventory(stats,data);
-    }
+     DankInventory createInventory(DankStats stats, DankSavedData data);
 
     //registry helpers
 

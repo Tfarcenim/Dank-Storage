@@ -3,20 +3,17 @@ package tfar.dankstorage.inventory;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import org.jetbrains.annotations.Nullable;
 import tfar.dankstorage.DankStorage;
 import tfar.dankstorage.ModTags;
-import tfar.dankstorage.blockentity.DockBlockEntity;
 import tfar.dankstorage.item.DankItem;
 import tfar.dankstorage.platform.Services;
 import tfar.dankstorage.transferapi.IItemResource;
@@ -29,112 +26,85 @@ import tfar.dankstorage.world.DankSavedData;
 import java.util.*;
 import java.util.stream.IntStream;
 
-public class DankInventory implements ContainerData {
+public interface DankInventory extends ContainerData {
 
-    private final DankSavedData data;
-    protected static String GHOST = "GhostItems";
-    public NonNullList<ItemStack> items;
-    protected NonNullList<ItemStack> ghostItems;
-    public int capacity;
-    private boolean frequencyLocked = true;
-    protected int textColor = -1;
+    String GHOST = "GhostItems";
 
 
-    public static final int TXT_COLOR = 0;
-    public static final int FREQ_LOCK = 1;
-    public static final int SORTING_TYPE = 2;
-    public static final int AUTO_SORT = 3;
-    public static final int DATA_SLOTS = 4;
-    private SortingType sortingType = SortingType.descending;
-    private boolean autoSort = true;
-    protected boolean needsSort;
+    int TXT_COLOR = 0;
+    int FREQ_LOCK = 1;
+    int SORTING_TYPE = 2;
+    int AUTO_SORT = 3;
+    int DATA_SLOTS = 4;
 
-    public DankInventory(DankStats stats, DankSavedData data) {
-        this(stats.slots, stats.stacklimit, data);
-    }
-
-    public DankInventory(int slots, int capacity, @Nullable DankSavedData data) {
-        items = NonNullList.withSize(slots, ItemStack.EMPTY);
-        ghostItems = NonNullList.withSize(slots, ItemStack.EMPTY);
-        this.capacity = capacity;
-        this.data = data;
-    }
-
-    public static DankInventory createDummy(DankStats dankStats) {
+    static DankInventory createDummy(DankStats dankStats) {
         return Services.PLATFORM.createInventory(dankStats, null);
     }
 
+    void setSortingType(SortingType sortingType);
 
-    public void setSortingType(SortingType sortingType) {
-        this.sortingType = sortingType;
-        setDirty(true);
-    }
+    SortingType getSortingType();
 
-    public SortingType getSortingType() {
-        return sortingType;
-    }
-
-    public ItemStack getGhostItem(int slot) {
-        return getGhostItems().get(slot);
-    }
-
-    public boolean frequencyLocked() {
-        return frequencyLocked;
-    }
-
-    public int getTextColor() {
-        return textColor;
-    }
-
-    public void setTextColor(int color) {
-        this.textColor = color;
-    }
-
-    public void toggleFrequencyLock() {
-        frequencyLocked = !frequencyLocked;
-        setDirty(false);
-    }
-
-    public void setItemDank(int slot, ItemStack stack) {
+    default ItemStack getGhostItem(int slot) {
         if (inBounds(slot)) {
-            this.items.set(slot, stack);
-            setDirty(true);
-        } else {
-            warnOutOfBounds(slot);
-        }
-    }
-
-    protected boolean inBounds(int index) {
-        return index >= 0 && index < slotCount();
-    }
-
-    protected void warnOutOfBounds(int slot) {
-        DankStorage.LOG.warn("Index out of bounds accessed, {} in size {}",slot,slotCount());
-    }
-
-    public ItemStack getItemDank(int slot) {
-        if (inBounds(slot)) {
-            return items.get(slot);
+            return getGhostItems().get(slot);
         } else {
             warnOutOfBounds(slot);
             return ItemStack.EMPTY;
         }
     }
 
-    public boolean canPlaceItem(int slot, ItemStack stack) {
+    boolean frequencyLocked();
+
+    void setFrequencyLocked(boolean frequencyLocked);
+
+    int getTextColor();
+
+    void setTextColor(int color);
+
+    void toggleFrequencyLock();
+
+    boolean isAutoSort();
+
+    void setAutoSort(boolean autoSort);
+
+    default void setItemDank(int slot, ItemStack stack) {
+        if (inBounds(slot)) {
+            getStacks().set(slot, stack);
+        } else {
+            warnOutOfBounds(slot);
+        }
+    }
+
+    default boolean inBounds(int index) {
+        return index >= 0 && index < slotCount();
+    }
+
+    default void warnOutOfBounds(int slot) {
+        DankStorage.LOG.warn("Index out of bounds accessed, {} in size {}", slot, slotCount());
+    }
+
+    default ItemStack getItemDank(int slot) {
+        if (inBounds(slot)) {
+            return getStacks().get(slot);
+        } else {
+            warnOutOfBounds(slot);
+            return ItemStack.EMPTY;
+        }
+    }
+
+    default boolean canPlaceItem(int slot, ItemStack stack) {
         if (!inBounds(slot)) return false;
         boolean checkGhostItem = !hasGhostItem(slot) || getGhostItem(slot).getItem() == stack.getItem();
         return !stack.is(ModTags.BLACKLISTED_STORAGE)
                 && checkGhostItem;
     }
 
-    public boolean canPlaceResource(int slot, IItemResource resource) {
-        if (!inBounds(slot)) return false;
-        boolean checkGhostItem = !hasGhostItem(slot) || getGhostItem(slot).getItem() == resource.getItem();
-        return !resource.toStack().is(ModTags.BLACKLISTED_STORAGE) && checkGhostItem;
+    default boolean canPlaceResource(int slot, IItemResource resource) {
+        return canPlaceItem(slot, resource.toStack());
     }
 
-    public void setGhostItem(int slot, ItemStack stack) {
+    default void setGhostItem(int slot, ItemStack stack) {
         if (inBounds(slot)) {
             getGhostItems().set(slot, stack);
         } else {
@@ -142,64 +112,53 @@ public class DankInventory implements ContainerData {
         }
     }
 
-    public NonNullList<ItemStack> getContents() {
-        return items;
-    }
+    NonNullList<ItemStack> getStacks();
 
-    public void setItemsDank(NonNullList<ItemStack> stacks) {
-        this.items = stacks;
-    }
+    NonNullList<ItemStack> getGhostItems();
 
-    protected NonNullList<ItemStack> getGhostItems() {
-        return ghostItems;
-    }
+    //avoid name conflict
+    void setDankStacks(NonNullList<ItemStack> stacks);
 
-    public void setGhostItems(NonNullList<ItemStack> ghostItems) {
-        this.ghostItems = ghostItems;
-    }
+    void setGhostStacks(NonNullList<ItemStack> stacks);
 
     @Override
-    public int get(int slot) {
+    default int get(int slot) {
         return switch (slot) {
-            case TXT_COLOR -> textColor;
-            case FREQ_LOCK -> frequencyLocked ? 1 : 0;
-            case SORTING_TYPE -> sortingType.ordinal();
-            case AUTO_SORT -> autoSort ? 1 : 0;
+            case TXT_COLOR -> getTextColor();
+            case FREQ_LOCK -> frequencyLocked() ? 1 : 0;
+            case SORTING_TYPE -> getSortingType().ordinal();
+            case AUTO_SORT -> isAutoSort() ? 1 : 0;
             default -> AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
         };
     }
 
     @Override
-    public void set(int slot, int value) {
+    default void set(int slot, int value) {
         switch (slot) {
-            case TXT_COLOR -> textColor = value;
+            case TXT_COLOR -> setTextColor(value);
 
-            case FREQ_LOCK -> frequencyLocked = value != 0;
-            case SORTING_TYPE -> sortingType = SortingType.values()[value];
-            case AUTO_SORT -> autoSort = value != 0;
+            case FREQ_LOCK -> setFrequencyLocked(value != 0);
+            case SORTING_TYPE -> setSortingType(SortingType.values()[value]);
+            case AUTO_SORT -> setAutoSort(value != 0);
         }
         setDirty(false);
     }
 
     //0 is the id, 1 is text color, and 2 is frequency lock
     @Override
-    public int getCount() {
+    default int getCount() {
         return DATA_SLOTS;
     }
 
-    ItemStack addItemDank(int slot, ItemStack stack) {
-        return insertStack(slot, stack, false);
-    }
 
-
-    public ItemStack insertStack(int slot, ItemStack stack, boolean simulate) {
+    default ItemStack insertStack(int slot, ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) {
             return ItemStack.EMPTY;
         } else if (!this.canPlaceItem(slot, stack)) {
             return stack;
         } else {
             // this.validateSlotIndex(slot);
-            ItemStack existing = this.items.get(slot);
+            ItemStack existing = this.getStacks().get(slot);
             int limit = this.getMaxStackSizeSensitive(stack);
             if (!existing.isEmpty()) {
                 if (!ItemStack.isSameItemSameComponents(stack, existing)) {
@@ -215,7 +174,7 @@ public class DankInventory implements ContainerData {
                 boolean reachedLimit = stack.getCount() > limit;
                 if (!simulate) {
                     if (existing.isEmpty()) {
-                        this.items.set(slot, reachedLimit ? stack.copyWithCount(limit) : stack);
+                        this.getStacks().set(slot, reachedLimit ? stack.copyWithCount(limit) : stack);
                     } else {
                         existing.grow(reachedLimit ? limit : stack.getCount());
                     }
@@ -228,127 +187,9 @@ public class DankInventory implements ContainerData {
         }
     }
 
-    public int insertStackNew(int slot, IItemResource resource,int amount, boolean insideTransaction) {
-        boolean simulate = insideTransaction;
-        if (resource.isEmpty()) {
-            return 0;
-        } else if (!this.canPlaceResource(slot, resource)) {
-            return 0;
-        } else {
-            // this.validateSlotIndex(slot);
-            ItemStack existing = this.items.get(slot);
-            int limit = this.getMaxStackSizeSensitive(resource);
-            if (!existing.isEmpty()) {
-                if (!resource.matches(existing)) {
-                    return 0;
-                }
+    //ItemStack extractStackTarget(int amount, boolean simulate, ItemStack target);
 
-                limit -= existing.getCount();
-            }
-
-            if (limit <= 0) {
-                return 0;
-            } else {
-                boolean reachedLimit = amount > limit;
-                if (!simulate) {
-                    if (existing.isEmpty()) {
-                        this.items.set(slot, reachedLimit ? resource.toStack(limit) : resource.toStack(amount));
-                    } else {
-                        existing.grow(reachedLimit ? limit : amount);
-                    }
-                    setDirty(true);
-                    //this.onContentsChanged(slot);
-                }
-
-                return reachedLimit ? amount - limit : amount;
-            }
-        }
-    }
-
-    public ItemStack extractStack(int slot, int amount, boolean simulate) {
-        if (amount == 0) {
-            return ItemStack.EMPTY;
-        } else {
-            // this.validateSlotIndex(slot);
-            ItemStack existing = this.items.get(slot);
-            if (existing.isEmpty()) {
-                return ItemStack.EMPTY;
-            } else {
-                int toExtract = Math.min(amount, existing.getMaxStackSize());
-                if (existing.getCount() <= toExtract) {
-                    if (!simulate) {
-                        this.items.set(slot, ItemStack.EMPTY);
-                        setDirty(true);
-                        //this.onContentsChanged(slot);
-                        return existing;
-                    } else {
-                        return existing.copy();
-                    }
-                } else {
-                    if (!simulate) {
-                        this.items.set(slot, existing.copyWithCount(existing.getCount() - toExtract));
-                        setDirty(true);
-                        //this.onContentsChanged(slot);
-                    }
-
-                    return existing.copyWithCount(toExtract);
-                }
-            }
-        }
-    }
-
-    public int extractStackNew(int slot,IItemResource resource, int amount,boolean insideTransaction) {
-        boolean simulate = insideTransaction;
-        if (amount == 0) {
-            return 0;
-        } else {
-            ItemStack existing = this.items.get(slot);
-            if (existing.isEmpty()) {
-                return 0;
-            } else {
-                int toExtract = Math.min(amount, existing.getMaxStackSize());
-                if (existing.getCount() <= toExtract) {
-                    if (!simulate) {
-                        this.items.set(slot, ItemStack.EMPTY);
-                        setDirty(true);
-                        //this.onContentsChanged(slot);
-                    }
-                    return existing.getCount();
-                } else {
-                    if (!simulate) {
-                        this.items.set(slot, existing.copyWithCount(existing.getCount() - toExtract));
-                        setDirty(true);
-                        //this.onContentsChanged(slot);
-                    }
-
-                    return toExtract;
-                }
-            }
-        }
-    }
-
-    public ItemStack extractStackTarget(int amount, boolean simulate, ItemStack target) {
-        if (amount == 0 || target.isEmpty()) {
-            return ItemStack.EMPTY;
-        } else {
-            int remaining = amount;
-            int extracted = 0;
-            for (int i = 0; i < slotCount(); i++) {
-                ItemStack slotStack = getItemDank(i);
-                if (ItemStack.isSameItemSameComponents(target, slotStack)) {
-                    ItemStack stack = extractStack(i, remaining, simulate);
-                    remaining -= stack.getCount();
-                    extracted += stack.getCount();
-                    if (remaining <= 0) {
-                        break;
-                    }
-                }
-            }
-            return target.copyWithCount(extracted);
-        }
-    }
-
-    ItemStack insertStackGeneral(ItemStack stack, boolean simulate) {
+    default ItemStack insertStackGeneral(ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -362,17 +203,21 @@ public class DankInventory implements ContainerData {
         return remainder;
     }
 
-    public int getMaxStackSizeSensitive(ItemStack stack) {
+    default int getMaxStackSizeSensitive(ItemStack stack) {
         return stack.is(ModTags.UNSTACKABLE) ? 1 : getMaxStackSizeDank();
     }
 
-    public int getMaxStackSizeSensitive(IItemResource resource) {
+    default int getMaxStackSizeSensitive(IItemResource resource) {
         return getMaxStackSizeSensitive(resource.toStack());
     }
 
-    public void sort() {
+
+    default void sort() {
         List<ItemStack> gathered = new ArrayList<>();
         Set<ItemStack> lockedItems = new HashSet<>();
+
+        NonNullList<ItemStack> ghostItems = this.getGhostItems();
+        NonNullList<ItemStack> items = this.getStacks();
 
         for (int i = 0; i < items.size(); i++) {
             ItemStack stack = items.get(i);
@@ -392,7 +237,7 @@ public class DankInventory implements ContainerData {
             }
         }
 
-        gathered.sort(sortingType.comparator);
+        gathered.sort(getSortingType().comparator);
         items.clear();
         ghostItems.clear();
         //split up the gathered and add them to the slot
@@ -402,7 +247,7 @@ public class DankInventory implements ContainerData {
             ItemStack stack = gathered.get(i);
             int count = stack.getCount();
 
-            int tankSize = capacity;
+            int tankSize = getMaxStackSizeDank();
 
             if (count > tankSize) {
                 int fullStacks = count / tankSize;
@@ -447,7 +292,7 @@ public class DankInventory implements ContainerData {
         return false;
     }
 
-    public void compress(ServerLevel level, @Nullable ServerPlayer player) {
+    default void compress(ServerLevel level, @Nullable ServerPlayer player) {
         List<ItemStack> allItems = getUniqueItems();
         List<Pair<ItemStack, ItemStack>> craftingResults = new ArrayList<>();
 
@@ -458,8 +303,8 @@ public class DankInventory implements ContainerData {
         }
 
         for (int i = 0; i < slotCount(); i++) {
-            items.set(i, ItemStack.EMPTY);
-            ghostItems.set(i, ItemStack.EMPTY);
+            getStacks().set(i, ItemStack.EMPTY);
+            getGhostItems().set(i, ItemStack.EMPTY);
         }
 
         List<ItemStack> leftovers = new ArrayList<>();
@@ -488,36 +333,33 @@ public class DankInventory implements ContainerData {
         sort();
     }
 
+    default CompoundTag save(TagValueOutput output) {
 
-    void readItems(ValueInput input, NonNullList<ItemStack> list, String items) {
-        SerializationHelper.loadAllItems(input,list,items);
-    }
-
-    public CompoundTag save(TagValueOutput output) {
-
-        SerializationHelper.saveAllItems(output,getContents(),"Items");
-        SerializationHelper.saveAllItems(output,getGhostItems(),GHOST);
+        SerializationHelper.saveAllItems(output, getStacks(), "Items");
+        SerializationHelper.saveAllItems(output, getGhostItems(), GHOST);
 
         CompoundTag nbt = output.buildResult();
         nbt.putBoolean("locked", frequencyLocked());
-        nbt.putString("SortingType", sortingType.name());
-        nbt.putBoolean("AutoSort", autoSort);
+        nbt.putString("SortingType", getSortingType().name());
+        nbt.putBoolean("AutoSort", isAutoSort());
         return nbt;
     }
 
-    public void load(ValueInput input, CompoundTag nbt) {
-        readItems(input, items,"Items");
-        readItems(input, ghostItems, GHOST);
-        frequencyLocked = nbt.getBoolean("locked").orElse(true);
+    default void load(ValueInput input, CompoundTag nbt) {
+        SerializationHelper.loadAllItems(input, getStacks(), "Items");
+        SerializationHelper.loadAllItems(input, getGhostItems(), GHOST);
+        setFrequencyLocked(nbt.getBoolean("locked").orElse(true));
 
         try {
-            if (nbt.contains("SortingType")) sortingType = SortingType.valueOf(nbt.getString("SortingType")
-                    .orElse(SortingType.descending.name()));
-        } catch (Exception e) {}
-        autoSort = nbt.getBoolean("AutoSort").orElse(false);
+            if (nbt.contains("SortingType")) setSortingType(SortingType.valueOf(nbt.getString("SortingType")
+                    .orElse(SortingType.descending.name())));
+        } catch (Exception e) {
+        }
+        setAutoSort(nbt.getBoolean("AutoSort").orElse(false));
     }
 
-    public int calcRedstone() {
+
+    default int calcRedstone() {
         int numStacks = 0;
         float f = 0F;
 
@@ -531,16 +373,16 @@ public class DankInventory implements ContainerData {
         }
 
         f /= this.slotCount();
-        return Mth.floor(f * 14F) + (numStacks > 0 ? 1 : 0);
+        return (int) (Math.floor(f * 14F) + (numStacks > 0 ? 1 : 0));
     }
 
-    public boolean noValidSlots() {
+    default boolean noValidSlots() {
         return IntStream.range(0, slotCount())
                 .mapToObj(this::getItemDank)
                 .allMatch(stack -> stack.isEmpty() || stack.is(ModTags.BLACKLISTED_USAGE));
     }
 
-    public void upgradeTo(DankStats stats) {
+    default void upgradeTo(DankStats stats) {
         if (isEmpty()) return;
         if (stats.slots > slotCount()) {
             setTo(stats);
@@ -548,7 +390,7 @@ public class DankInventory implements ContainerData {
     }
 
     //like upgradeTo, but can go backwards, should only be used by commands
-    public void setTo(DankStats stats) {
+    default void setTo(DankStats stats) {
         NonNullList<ItemStack> newStacks = NonNullList.withSize(stats.slots, ItemStack.EMPTY);
         NonNullList<ItemStack> newGhostStacks = NonNullList.withSize(stats.slots, ItemStack.EMPTY);
 
@@ -563,23 +405,25 @@ public class DankInventory implements ContainerData {
         }
 
         //caution, will void all current items
-        setItemsDank(newStacks);
-        setGhostItems(newGhostStacks);
+        setDankStacks(newStacks);
+        setGhostStacks(newGhostStacks);
 
-        data.setStats(stats);
-        capacity = stats.stacklimit;
+        getData().setStats(stats);
+        setMaxStackSizeDank(stats.stacklimit);
     }
 
 
-    public boolean hasGhostItem(int slot) {
+    default boolean hasGhostItem(int slot) {
         return !getGhostItem(slot).isEmpty();
     }
 
-    public int getMaxStackSizeDank() {
-        return capacity;
-    }
+    DankSavedData getData();
 
-    public void toggleGhostItem(int slot) {
+    int getMaxStackSizeDank();
+
+    void setMaxStackSizeDank(int capacity);
+
+    default void toggleGhostItem(int slot) {
         boolean loc = hasGhostItem(slot);
         if (loc) {
             setGhostItem(slot, ItemStack.EMPTY);
@@ -589,24 +433,25 @@ public class DankInventory implements ContainerData {
         setDirty(false);
     }
 
-    public int slotCount() {
-        return items.size();
+    default int slotCount() {
+        return getStacks().size();
     }
 
-    public void setDirty(boolean needsSort) {
+    default void setDirty(boolean needsSort) {
+        DankSavedData data = getData();
         if (data != null) {
             data.setDirty();
-        }
-        if (needsSort) {
-            if (autoSort) {
-                sort();
+            if (needsSort) {
+                if (isAutoSort()) {
+                    sort();
+                }
             }
         }
     }
 
-    public List<ItemStack> getUniqueItems() {
+    default List<ItemStack> getUniqueItems() {
         List<ItemStack> gathered = new ArrayList<>();
-        for (ItemStack stack : items) {
+        for (ItemStack stack : getStacks()) {
             if (!stack.isEmpty()) {
                 boolean matched = false;
                 for (ItemStack itemStack : gathered) {
@@ -624,36 +469,32 @@ public class DankInventory implements ContainerData {
         return gathered;
     }
 
-    public long countItem(ItemStack sel) {
+    default long countItem(ItemStack sel) {
         if (sel.isEmpty()) return 0;
-        long amount = items.stream().filter(stack -> ItemStack.isSameItemSameComponents(sel, stack)).mapToLong(ItemStack::getCount).sum();
+        long amount = getStacks().stream().filter(stack -> ItemStack.isSameItemSameComponents(sel, stack)).mapToLong(ItemStack::getCount).sum();
         return amount;
     }
 
-    public boolean autoSort() {
-        return autoSort;
-    }
-
-    public void toggleAutoSort() {
-        autoSort = !autoSort;
+    default void toggleAutoSort() {
+        setAutoSort(!isAutoSort());
         setDirty(false);
     }
 
-    public void clear() {
-        for (int i = 0; i < slotCount();i++) {
-            items.set(i,ItemStack.EMPTY);
-            ghostItems.set(i,ItemStack.EMPTY);
+    default void clear() {
+        for (int i = 0; i < slotCount(); i++) {
+            getStacks().set(i, ItemStack.EMPTY);
+            getGhostItems().set(i, ItemStack.EMPTY);
         }
     }
 
-    public boolean isEmpty() {
-        return capacity == 0;
+    default boolean isEmpty() {
+        return getMaxStackSizeDank() == 0;
     }
 
-    public TopStack findTopStack(ItemStack totalSelected) {
+    default TopStack findTopStack(ItemStack totalSelected) {
         if (totalSelected.isEmpty()) return null;
 
-        for (int i = 0;i < slotCount();i++) {
+        for (int i = 0; i < slotCount(); i++) {
             ItemStack stack = getItemDank(i);
 
             if (ItemStack.isSameItemSameComponents(stack, totalSelected)) {
@@ -663,10 +504,12 @@ public class DankInventory implements ContainerData {
         return null;
     }
 
-    public void setTopStack(ItemStack bag) {
+    default void setTopStack(ItemStack bag) {
         TopStack topStack = DankItem.getTopStack(bag);
         if (topStack != null) {
             setItemDank(topStack.slot(), topStack.stack());
         }
     }
+
+     Slot createSlot(int index, int xPosition, int yPosition);
 }

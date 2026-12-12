@@ -57,7 +57,7 @@ public class DankSavedData {
             }
 
         }
-        if (cache.items.size() != stats.slots) {
+        if (cache.getStacks().size() != stats.slots) {
             cache.setTo(stats);
         }
         return cache;

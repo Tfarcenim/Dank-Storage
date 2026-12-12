@@ -48,11 +48,6 @@ public class DankSlot extends Slot {
     }
 
     @Override
-    public ItemStack remove(int amount) {
-        return this.itemHandler.extractStack(this.index, amount, false);
-    }
-
-    @Override
     public int getMaxStackSize(@NotNull ItemStack stack) {
         return itemHandler.getMaxStackSizeSensitive(stack);
     }

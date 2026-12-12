@@ -35,7 +35,7 @@ public class DankInventorySlotWrapper extends SingleStackStorage {
 
 	@Override
 	protected void setStack(ItemStack stack) {
-		storage.items.set(slot, stack);
+		storage.getStacks().set(slot, stack);
 	}
 
 

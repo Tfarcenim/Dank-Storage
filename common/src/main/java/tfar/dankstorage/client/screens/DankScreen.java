@@ -254,7 +254,7 @@ public class DankScreen extends DankHolderScreen<DankMenu> {
             @Override
             public Component getMessage() {
                 return Component.translatable("dankstorage.auto_sort").append(" ")
-                        .append(menu.dankInventory.autoSort() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
+                        .append(menu.dankInventory.isAutoSort() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
             }
         };
 

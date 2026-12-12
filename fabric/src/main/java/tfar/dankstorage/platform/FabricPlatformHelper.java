@@ -15,9 +15,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.MixinEnvironment;
+import tfar.dankstorage.inventory.DankInventory;
 import tfar.dankstorage.network.client.S2CModPacket;
 import tfar.dankstorage.network.server.C2SModPacket;
 import tfar.dankstorage.platform.services.IPlatformHelper;
+import tfar.dankstorage.utils.DankStats;
+import tfar.dankstorage.world.DankSavedData;
 
 public class FabricPlatformHelper implements IPlatformHelper {
 
@@ -65,6 +68,11 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public ItemStack getCloneStack(Level level, BlockPos pos, BlockState state, HitResult hitResult, Player player, boolean includeData) {
         return state.getCloneItemStack(level,pos,includeData);
+    }
+
+    @Override
+    public DankInventory createInventory(DankStats stats, DankSavedData data) {
+        return null;
     }
 
 

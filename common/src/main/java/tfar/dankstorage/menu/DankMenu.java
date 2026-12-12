@@ -188,7 +188,7 @@ public class DankMenu extends DankHolderMenu {
             for (int col = 0; col < 9; ++col) {
                 int x = 8 + col * 18;
                 int y = row * 18 + 18;
-                this.addSlot(new DankSlot(dankInventory, slotIndex, x, y));
+                this.addSlot(dankInventory.createSlot(slotIndex, x, y));
                 slotIndex++;
             }
         }
@@ -276,7 +276,7 @@ public class DankMenu extends DankHolderMenu {
     public void broadcastChanges() {
         super.broadcastChanges();
         //the remote inventory needs to know about locked slots
-        for (int i = 0; i < dankInventory.items.size(); i++) {
+        for (int i = 0; i < dankInventory.getStacks().size(); i++) {
             Services.PLATFORM.sendToClient(new S2CSendGhostSlotPacket(containerId,i, dankInventory.getGhostItem(i)), (ServerPlayer)
                     playerInventory.player);
         }
